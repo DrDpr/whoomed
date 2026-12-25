@@ -1,0 +1,11 @@
+[package]
+name = "whoomed-memory"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+whoomed-core = { path = "../../core" }
+whoomed-pc = { path = "../../pc" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+[dev-dependencies]
+chrono = { workspace = true }

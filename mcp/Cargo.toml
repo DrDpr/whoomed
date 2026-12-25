@@ -1,0 +1,11 @@
+[package]
+name = "whoomed-mcp"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+whoomed-core = { path = "../core" }
+whoomed-data = { path = "../watchers/data" }
+whoomed-apps = { path = "../watchers/apps" }
+whoomed-pc = { path = "../pc" }
+serde_json = { workspace = true }
+chrono = { workspace = true }

@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "The window and the tray panel. Everything else goes through the app's own commands.",
+  "windows": ["main", "panel"],
+  "permissions": ["core:event:default", "core:window:allow-start-dragging"]
+}

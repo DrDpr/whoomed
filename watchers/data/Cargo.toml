@@ -1,0 +1,11 @@
+[package]
+name = "whoomed-data"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+whoomed-core = { path = "../../core" }
+whoomed-pc = { path = "../../pc" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+windows = { workspace = true, features = ["Networking_Connectivity", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"] }

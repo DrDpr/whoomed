@@ -1,0 +1,74 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Tests, then builds, installs, runs and removes the app on a PC that has never seen it.
+  fresh-pc:
+    # Only here, so forks and copies don't use up their own build minutes.
+    if: github.repository == 'DrDpr/whoomed'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: rustup update stable --no-self-update
+      - run: npm ci
+      - run: npm run check
+      - run: npm run tauri build
+      - name: Install, run and remove it
+        env:
+          WHOOMED_DATA: ${{ runner.temp }}\whoomed-data
+        run: |
+          $setup = Get-Item app/src-tauri/target/release/bundle/nsis/*-setup.exe
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Whoomed\whoomed.exe"
+          if (-not (Test-Path $exe)) { throw "Not installed at $exe" }
+          $app = Start-Process $exe -ArgumentList '--tray' -PassThru
+          foreach ($i in 1..60) { Start-Sleep 1; if (Get-ChildItem "$env:WHOOMED_DATA/memory/*.jsonl" -ErrorAction SilentlyContinue) { break } }
+          Get-Content "$env:WHOOMED_DATA/memory/*.jsonl" -TotalCount 1
+          if ($app.HasExited) { throw 'Whoomed closed by itself' }
+          Stop-Process $app
+          Start-Sleep 2
+          Start-Process "$env:LOCALAPPDATA\Whoomed\uninstall.exe" -ArgumentList '/S' -Wait
+          foreach ($i in 1..20) { if (-not (Test-Path $exe)) { break }; Start-Sleep 1 }
+          if (Test-Path $exe) { throw 'Still there after uninstalling' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: app/src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+
+  # A tag like v0.1.0 becomes a release, with the tested installer and that version's notes from CHANGELOG.md.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'DrDpr/whoomed'
+    needs: fresh-pc
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: installer
+          path: installer
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          test "v$(node -p "require('./package.json').version")" = "$TAG" || { echo "package.json doesn't say $TAG"; exit 1; }
+          awk -v v="${TAG#v}" '$0 ~ "^## " { on = ($2 == v); next } on' CHANGELOG.md > notes.md
+          grep -q . notes.md || { echo "CHANGELOG.md has nothing for $TAG"; exit 1; }
+          gh release create "$TAG" installer/*-setup.exe --title "$TAG" --notes-file notes.md

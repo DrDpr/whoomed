@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = ["core", "pc", "watchers/memory", "watchers/data", "watchers/apps", "mcp", "app/src-tauri"]
+exclude = ["spikes"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+
+windows = { version = "0.61", default-features = false, features = ["std"] }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = true
+[profile.dev]
+debug = "line-tables-only"
+[profile.dev.package."*"]
+debug = false

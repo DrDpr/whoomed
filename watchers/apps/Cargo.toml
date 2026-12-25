@@ -1,0 +1,11 @@
+[package]
+name = "whoomed-apps"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+whoomed-core = { path = "../../core" }
+whoomed-pc = { path = "../../pc" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_EventLog", "Win32_System_Threading", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"] }

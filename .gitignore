@@ -1,0 +1,10 @@
+node_modules/
+target/
+dist/
+sandbox/
+_trash/
+*.tsbuildinfo
+app/src-tauri/gen/
+spikes/**/*.log
+spikes/**/gen/
+spikes/shell/ui/
