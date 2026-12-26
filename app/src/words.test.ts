@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import type { AppsPage, EventRow, MemoryPage } from './bridge';
-import { MB, appsLead, countedSince, dataLead, happened, iconNumber, iconPieces, levelName, memoryLead, nearest, size, whenAll, who, wouldHaveTold } from './words';
+import type { AppsPage, EventRow, Held, MemoryPage } from './bridge';
+import { MB, appsLead, countedSince, dataLead, happened, heldTitle, iconNumber, iconPieces, levelName, memoryLead, nearest, shared, size, usable, whenAll, who, wouldHaveTold } from './words';
 
-const h = (hours: number, n: number) => ({ days: 7, hours, counts: [n] });
+const h = (hours: number, n: number) => ({ days: 7, hours, counts: [n], held: [] });
 
 test('sizes read the same as in the notice', () => {
   expect([969, 1024, 1623].map(size)).toEqual(['969 MB', '1.0 GB', '1.6 GB']);
@@ -19,6 +19,16 @@ test('low RAM is said before reserved memory', () => {
   const m = { low: true, nearly_full: true, reserved: 33300, reserve_limit: 37000 } as MemoryPage;
   expect(memoryLead(m)).toMatch(/slow down/);
   expect(memoryLead({ ...m, low: false })).toBe('Apps have reserved 32.5 GB of 36.1 GB, so new ones may fail to open.');
+});
+test('the parts add up to what is in use', () => {
+  const m = { total: 15661, free: 1600, apps_total: 2900, windows: 3800, installed: 16384 } as MemoryPage;
+  expect(shared(m)).toBe(7361);
+  expect(shared({ ...m, windows: 12000 })).toBe(0);
+  expect(usable(m)).toBe('15.3 GB usable of 16 GB');
+  expect(usable({ ...m, installed: null })).toBe('15.3 GB');
+  const h = (reserved: number) => ({ reserved }) as Held;
+  expect(heldTitle([h(1436), h(1028), h(580)])).toBe('3 apps start with Windows and hold 3.0 GB of memory they barely use');
+  expect(heldTitle([h(580)])).toBe('1 app starts with Windows and holds 580 MB of memory it barely uses');
 });
 test('a level saved on another PC lands on the closest step', () => {
   expect(nearest([512, 768, 1024, 1280, 1536, 2048], 1100)).toBe(2);

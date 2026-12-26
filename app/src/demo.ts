@@ -3,12 +3,18 @@ import type { DataHistory, View } from './bridge';
 
 const MB = 1024 * 1024;
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString();
+// ?close=9 closes the biggest app every 9 seconds, ?reserved=1 nearly fills the limit, ?up=5 is a PC just started.
+const query = new URLSearchParams(location.search);
+const closing = Number(query.get('close')) * 1000, opened = Date.now();
+let closed = 0;
 const state: View = {
   watchers: [], quiet_until: null, starts_with_windows: false,
   memory: {
-    total: 15661, free: 1623, reserved: 32154, reserve_limit: 37888, low: false, nearly_full: false,
+    total: 15661, free: 1623, reserved: query.has('reserved') ? 35000 : 32154, reserve_limit: 37888, low: false, nearly_full: query.has('reserved'),
     notify: true, under_mb: 1024, icon: 'apps', levels: [512, 768, 1024, 1280, 1536, 2048],
-    apps: ([['Claude', 22, 1360], ['Chrome', 20, 434], ['Node', 6, 274], ['Windows services', 98, 234], ['PowerShell', 3, 150], ['Malwarebytes', 1, 146], ['Everything', 2, 122], ['Discord', 6, 96]] as const)
+    apps_total: 0, windows: 3790, installed: 16384, minutes_up: Number(query.get('up') ?? 11000),
+    held: [{ name: 'Lighting control', exe: 'Lighting control', ram: 33, reserved: 1436, how: 'service' }, { name: 'Shortcuts', exe: 'Shortcuts', ram: 18, reserved: 1028, how: 'itself' }, { name: 'Game store', exe: 'Game store', ram: 21, reserved: 580, how: 'startup' }],
+    apps: ([['Claude', 22, 1360], ['Chrome', 20, 434], ['VS Code', 6, 274], ['Terminal', 3, 150], ['Everything', 2, 122], ['Discord', 6, 96], ['Whoomed', 6, 90]] as const)
       .map(([name, n, ram]) => ({ name, exe: name, n, ram })),
   },
   data: { net: 'My Phone', kbps: 40, today: [{ name: 'My Phone', down: 700 * MB, up: 24 * MB }, { name: 'Home', down: 310 * MB, up: 12 * MB }], limited: { 'My Phone': true, Home: false }, notify: true, step_mb: 250, networks: {} },
@@ -30,11 +36,14 @@ function icon(name: string): ArrayBuffer {
   return c.getImageData(0, 0, 48, 48).data.buffer as ArrayBuffer;
 }
 
+let base = 1623;
 export async function demo(cmd: string, args: Record<string, unknown>): Promise<unknown> {
   const m = state.memory!, d = state.data!;
   if (cmd === 'view') {
-    m.free = Math.round(Math.min(2600, Math.max(700, m.free + (Math.random() - 0.5) * 500)));
+    m.free = Math.round(Math.min(base + 900, Math.max(base - 900, m.free + (Math.random() - 0.5) * (closing ? 60 : 500))));
     m.apps = m.apps.map(a => ({ ...a, n: Math.max(1, a.n + (a.n < 9 ? Math.floor(Math.random() * 3) - 1 : 0)), ram: Math.max(40, Math.round(a.ram * (0.95 + Math.random() * 0.1))) })).sort((a, b) => b.ram - a.ram);
+    if (closing && Date.now() - opened > closing * (closed + 1)) { closed++; base += m.apps.shift()?.ram ?? 0; m.free = base; }
+    m.apps_total = m.apps.reduce((n, a) => n + a.ram, 0);
     m.low = m.free < m.under_mb;
     d.today[0].down += Math.random() * 3 * MB;
     const mb = d.today.reduce((a, n) => a + n.down + n.up, 0) / MB;
@@ -46,7 +55,7 @@ export async function demo(cmd: string, args: Record<string, unknown>): Promise<
     return structuredClone(state);
   }
   if (cmd === 'icon') return icon(args.name as string);
-  if (cmd === 'history') return args.id === 'data' ? structuredClone(history) : { days: 7, hours: 160, counts: [0, 0, 4, 7, 12, 18] };
+  if (cmd === 'history') return args.id === 'data' ? structuredClone(history) : { days: 7, hours: 160, counts: [0, 0, 4, 7, 12, 18], held: m.held.map(h => h.name) };
   if (cmd === 'set') { Object.assign(args.id === 'data' ? d : m, { [args.key as string]: args.value }); d.limited = { ...d.limited, ...d.networks }; }
   if (cmd === 'start_with_windows') state.starts_with_windows = args.on as boolean;
   if (cmd === 'quiet') state.quiet_until = args.minutes ? new Date(Date.now() + Number(args.minutes) * 60000).toISOString() : null;

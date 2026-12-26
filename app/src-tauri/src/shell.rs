@@ -74,7 +74,8 @@ pub fn refresh_tray(app: &AppHandle) {
         let alert = sums.iter().any(|s| s.alert);
         // The notice names the app holding the most of what ran out, so the icon goes by the same.
         let by = if alert && free >= e.setting("memory", "under_mb").as_f64().unwrap_or(0.0) { "reserved" } else { "ram" };
-        let mut top: Vec<(&str, f64)> = s["apps"].as_array().into_iter().flatten().filter_map(|a| Some((a["name"].as_str()?, a[by].as_f64()?))).collect();
+        let (list, name) = if by == "ram" { ("open", "exe") } else { ("apps", "name") };
+        let mut top: Vec<(&str, f64)> = s[list].as_array().into_iter().flatten().filter_map(|a| Some((a[name].as_str()?, a[by].as_f64()?))).collect();
         top.sort_by(|a, b| b.1.total_cmp(&a.1));
         let number = e.setting("memory", "icon") == "number";
         let sizes: Vec<f64> = top.iter().take(3).map(|a| a.1).collect();

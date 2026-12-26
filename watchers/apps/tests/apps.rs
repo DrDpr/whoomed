@@ -7,7 +7,7 @@ use whoomed_pc::processes::Process;
 
 fn at(s: &str) -> Moment { Moment::parse_from_rfc3339(s).unwrap() }
 fn ev(kind: &str, app: &str, parent: Option<&str>, t: Moment) -> Event { Event { t, kind: kind.into(), app: app.into(), parent: parent.map(Into::into), record: None } }
-fn proc(pid: u32, parent: u32, name: &str, started: u64) -> Process { Process { pid, parent, name: name.into(), started, ram: 0, reserved: 0, io: 0 } }
+fn proc(pid: u32, parent: u32, name: &str, started: u64) -> Process { Process { pid, parent, name: name.into(), started, ram: 0, reserved: 0, io: 0, session: 1 } }
 
 #[test]
 fn reads_crashes_and_freezes_from_the_log_text() {
@@ -28,7 +28,7 @@ fn same_app_is_one_row_and_windows_need_a_pattern() {
     for s in [0, 1, 2] { all.push(ev("window", "cmd", Some("explorer"), t + Duration::seconds(s))); } // by hand
     let got: Vec<_> = rows(&all).into_iter().map(|r| (r.kind, r.name, r.opened, r.count)).collect();
     assert_eq!(got, [
-        ("window".into(), "ASUS Framework".into(), Some("PowerShell".to_string()), 3),
+        ("window".into(), "Armoury Crate".into(), Some("PowerShell".to_string()), 3),
         ("crash".into(), "hitman3".to_string().replace('h', "H"), None, 2),
         ("freeze".into(), "File Explorer".into(), None, 1),
     ]);

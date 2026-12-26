@@ -34,7 +34,7 @@ export function Panel() {
     <section ref={el} className={`mini ${leaving ? 'bye' : ''} ${m.low ? 'isLow' : ''}`} aria-label="Whoomed">
       <h1 className="big"><Count mb={m.free} /><small>of RAM free</small></h1>
       <RamBar m={m} />
-      <dl>{m.apps.slice(0, 3).map(a => <div key={a.exe}><dt><AppIcon exe={a.exe} name={a.name} />{a.name}</dt><dd>{size(a.ram)}</dd></div>)}</dl>
+      <dl>{m.apps.slice(0, 3).map(a => <div key={a.name}><dt><AppIcon exe={a.exe} name={a.name} />{a.name}</dt><dd>{size(a.ram)}</dd></div>)}</dl>
       <Go to="data" name="Data" text={view.watchers.find(w => w.id === 'data')?.value ?? ''} />
       <Go to="apps" name="Apps" text={last ? `${who(last)} ${happened(last)}, ${day(last.times[0])}` : 'Nothing to report'} />
       <Switch on={m.notify} set={on => setMemory(change, 'notify', on)}>Tell me when RAM is low</Switch>

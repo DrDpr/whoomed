@@ -71,4 +71,9 @@ jobs:
           test "v$(node -p "require('./package.json').version")" = "$TAG" || { echo "package.json doesn't say $TAG"; exit 1; }
           awk -v v="${TAG#v}" '$0 ~ "^## " { on = ($2 == v); next } on' CHANGELOG.md > notes.md
           grep -q . notes.md || { echo "CHANGELOG.md has nothing for $TAG"; exit 1; }
-          gh release create "$TAG" installer/*-setup.exe --title "$TAG" --notes-file notes.md
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" installer/*-setup.exe --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" installer/*-setup.exe --title "$TAG" --notes-file notes.md
+          fi

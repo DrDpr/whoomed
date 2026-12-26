@@ -1,6 +1,6 @@
 use serde_json::{json, Value};
 use whoomed_core::{Moment, Watcher};
-use whoomed_memory::{levels, replay, starting_level, Memory};
+use whoomed_memory::{levels, replay, starting_level, steady, Memory};
 use whoomed_pc::{processes, size};
 
 fn sample(free: u64, reserved: u64) -> Value {
@@ -26,6 +26,25 @@ fn low_ram_notice_names_the_two_biggest() {
     let n = Memory::new().unwrap().judge(&sample(969, 31000), &set(1024)).unwrap();
     assert_eq!(n.title, "RAM is low: 969 MB free");
     assert_eq!(n.body, "Chrome is using 2.8 GB and Claude 2.5 GB.");
+}
+
+#[test]
+fn low_ram_notice_names_apps_that_can_be_closed() {
+    let mut s = sample(969, 31000);
+    s["open"] = json!([{ "name": "Claude", "exe": "claude", "n": 40, "ram": 2700 }, { "name": "Discord", "exe": "Discord", "n": 6, "ram": 300 }]);
+    assert_eq!(Memory::new().unwrap().judge(&s, &set(1024)).unwrap().body, "Claude is using 2.6 GB and Discord 300 MB.");
+}
+
+#[test]
+fn holding_is_only_steady_after_half_a_day() {
+    let r = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+    let mut day = vec![r(&["SQL Server"]); 719];
+    assert!(steady(&day).is_empty(), "too early");
+    day.push(r(&["SQL Server", "New"]));
+    assert_eq!(steady(&day), ["SQL Server"]);
+    day.push(r(&[]));
+    assert!(steady(&day).is_empty(), "it was closed");
+    assert!(steady(&[]).is_empty());
 }
 
 #[test]
@@ -55,6 +74,8 @@ fn a_real_reading_makes_sense() {
     let apps = s["apps"].as_array().unwrap();
     assert!((5..=24).contains(&apps.len()), "{}", apps.len());
     assert!(apps.iter().all(|a| a["name"] != "Memory Compression"));
+    assert!(n("open_total") + n("windows") < n("total") - n("free"), "the parts fit inside what is in use");
+    assert!(Memory::new().unwrap().save(&s, whoomed_core::now())[0]["open"].as_array().unwrap().len() <= 12);
     let me = std::env::current_exe().unwrap().file_stem().unwrap().to_string_lossy().to_lowercase();
     assert!(processes::apps().unwrap().iter().any(|a| a.name.to_lowercase() == me), "finds this very process");
 }

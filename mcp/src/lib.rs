@@ -36,7 +36,7 @@ fn tools() -> Value {
         tool("data_usage", "Bytes down and up for a window, by network, with a breakdown per minute (minutes) or per hour (days). Counts everything the network adapter moved, traffic inside the home included.", window.clone()),
         tool("data_culprits", "Apps that were busiest while download speed was over 300 KB/s, with addresses they talked to. Per-app figures include disk activity, so treat them as suspects, not proof.", window),
         tool("data_recent_bursts", "The latest moments of fast downloading, newest first, with the busiest apps in each.", limit),
-        tool("memory_status", "Free and reserved memory at the last reading, and the biggest apps by RAM in use. Sizes in MB.", json!({})),
+        tool("memory_status", "Free and reserved memory at the last reading, and the biggest processes by RAM in use (`apps`). `open` is the apps that can be closed, each with its helpers, `windows` is what Windows and its services use, and `held` is apps that start with Windows and reserve far more than they use. Sizes in MB.", json!({})),
         tool("app_events", "Crashes and freezes from the Windows log, and programs that kept opening console windows. Newest first.", json!({ "days": { "type": "integer", "minimum": 1, "maximum": 90, "description": "Default 30." } })),
     ])
 }

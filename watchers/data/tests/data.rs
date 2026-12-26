@@ -9,7 +9,7 @@ const MB: u64 = 1024 * 1024;
 fn at(s: &str) -> Moment { Moment::parse_from_rfc3339(s).unwrap() }
 fn on(name: &str, down: u64) -> Option<Link> { Some(Link { name: name.into(), metered: false, adapter: 1, down, up: 0 }) }
 fn set(step: u64, networks: Value) -> Value { json!({ "notify": true, "step_mb": step, "networks": networks }) }
-fn proc(pid: u32, name: &str, io: u64) -> Process { Process { pid, parent: 0, name: name.into(), started: 1, ram: 0, reserved: 0, io } }
+fn proc(pid: u32, name: &str, io: u64) -> Process { Process { pid, parent: 0, name: name.into(), started: 1, ram: 0, reserved: 0, io, session: 1 } }
 
 #[test]
 fn counts_only_what_moved_and_never_a_jump() {

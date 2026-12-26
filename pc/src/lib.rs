@@ -1,6 +1,8 @@
 //! What more than one watcher needs to read from Windows, and the words for it.
+pub mod groups;
 pub mod names;
 pub mod processes;
+pub mod startup;
 
 pub use names::friendly;
 

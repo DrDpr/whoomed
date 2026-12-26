@@ -1,4 +1,4 @@
-import type { AppsPage, DataHistory, EventRow, MemoryHistory, MemoryPage, NetUse } from './bridge';
+import type { AppsPage, DataHistory, EventRow, Held, MemoryHistory, MemoryPage, NetUse } from './bridge';
 
 export const MB = 1024 * 1024;
 export const size = (mb: number) => (Math.round(mb) < 1024 ? `${Math.round(mb)} MB` : `${(mb / 1024).toFixed(1)} GB`);
@@ -26,6 +26,16 @@ export function memoryLead(m: MemoryPage): string {
   if (m.nearly_full) return `Apps have reserved ${size(m.reserved)} of ${size(m.reserve_limit)}, so new ones may fail to open.`;
   return 'Enough for what you have open.';
 }
+
+/** In use, but neither an open app's own nor Windows'. */
+export const shared = (m: MemoryPage) => Math.max(0, m.total - m.free - m.apps_total - m.windows);
+export const usable = (m: MemoryPage) => (m.installed && m.installed > m.total ? `${size(m.total)} usable of ${Math.round(m.installed / 102.4) / 10} GB` : size(m.total));
+
+export function heldTitle(held: Held[]): string {
+  const sum = size(held.reduce((n, h) => n + h.reserved, 0));
+  return held.length === 1 ? `1 app starts with Windows and holds ${sum} of memory it barely uses` : `${held.length} apps start with Windows and hold ${sum} of memory they barely use`;
+}
+export const turnedOff: Record<Held['how'], string> = { service: 'Open Services', startup: 'Open startup apps', itself: 'Its own settings may have a switch for starting with Windows.' };
 
 export const nearest = (levels: number[], v: number) =>
   levels.reduce((best, l, i) => (Math.abs(l - v) < Math.abs(levels[best] - v) ? i : best), 0);

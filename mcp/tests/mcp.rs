@@ -48,7 +48,7 @@ fn answers_from_the_saved_files() {
     assert_eq!(g[2]["apps"][0], json!({ "app": "Windows services", "busy_in_bursts": 1, "avg_io_kbps": 500, "addresses": ["9.9.9.9"] }));
     assert_eq!(g[3]["bursts"][0]["down_kbps"], 999);
     assert_eq!(g[4]["apps"][0]["name"], "Windows desktop");
-    assert_eq!((&g[5]["events"][0]["name"], &g[5]["events"][0]["count"]), (&json!("ASUS Framework"), &json!(3)));
+    assert_eq!((&g[5]["events"][0]["name"], &g[5]["events"][0]["count"]), (&json!("Armoury Crate"), &json!(3)));
 }
 
 #[test]

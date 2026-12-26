@@ -62,6 +62,23 @@ try {
   const saved = await until(() => { const s = JSON.parse(fs.readFileSync(path.join(data, 'settings.json'), 'utf8')); return s.memory.under_mb < 5000 && s.memory.under_mb; });
   check('the slider saves its level', saved >= 256, `${saved} MB`);
   await wait(1200); await win.shot('window');
+  // The bar's parts against what is in use, as drawn.
+  const parts = await win.run("(()=>{const w=[...document.querySelectorAll('.segs i')].map(i=>parseFloat(i.style.width));return JSON.stringify([w.length,w.reduce((a,b)=>a+b,0)])})()").then(JSON.parse);
+  check('the bar has Windows, shared memory and each app', parts[0] > 4 && parts[1] > 20 && parts[1] < 100, `${parts[0]} parts, ${parts[1].toFixed(1)}% in use`);
+  // An app of this test's own: a copy of Node that fills 600 MB. Started through cmd, so it isn't counted as part of whatever runs this test.
+  const holder = path.join(data, 'Holder.exe'), pidFile = path.join(data, 'holder.pid'), code = path.join(data, 'hold.cjs');
+  fs.copyFileSync(process.execPath, holder);
+  fs.writeFileSync(code, `const b=require('crypto').randomBytes(600*1048576);require('fs').writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setInterval(()=>b[0]++,1000);setTimeout(()=>process.exit(),90000)`);
+  spawn('cmd', ['/c', 'start', '""', '/b', holder, code], { stdio: 'ignore', windowsVerbatimArguments: true });
+  const listed = await until(() => win.run("[...document.querySelectorAll('.app')].find(a=>a.textContent.includes('Holder'))?.innerText.replace(/\\s+/g,' ')"), 30000);
+  check('an app that opens is listed', !!listed, listed);
+  await wait(4000); process.kill(Number(fs.readFileSync(pidFile, 'utf8')));
+  const lead = await until(() => win.run("(t=>t.startsWith('Holder closed')&&t)(document.querySelector('.lead').textContent)"));
+  await wait(3500); check('closing it says what came back', /came back/.test(await win.run("document.querySelector('.lead').textContent") ?? ''), await win.run("document.querySelector('.lead').textContent") ?? lead);
+  await win.shot('window-closed');
+  await win.run("document.querySelector('.rest .fold').click()"); await wait(600);
+  check('the rest unfolds', await win.run("document.querySelectorAll('.two b').length === 2"), await win.run("document.querySelector('.rest').innerText.replace(/\\s+/g,' ')"));
+  await win.run("document.querySelector('.rest').scrollIntoView()"); await wait(300); await win.shot('window-rest');
   await win.run("document.querySelector('.page').scrollTop=9999"); await wait(300); await win.shot('window-end');
   const icon = name => execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/window-icon.ps1', '-Of', String(app.pid), ...(shots ? ['-Out', path.join(path.resolve(shots), name)] : [])], { encoding: 'utf8' }).trim();
   const asApps = icon('taskbar-apps.png');

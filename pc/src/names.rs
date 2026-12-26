@@ -11,8 +11,13 @@ const KNOWN: &[(&str, &str)] = &[
     ("firefox", "Firefox"),
     ("steamwebhelper", "Steam"),
     ("mbamservice", "Malwarebytes"),
-    ("asus_framework", "ASUS Framework"),
+    ("asus_framework", "Armoury Crate"),
+    ("armourycrate", "Armoury Crate"),
+    ("armourysocketserver", "Armoury Crate"),
+    ("armourycratecontrolinterface", "Armoury Crate"),
     ("sqlservr", "SQL Server"),
+    ("copilotapp", "Copilot"),
+    ("tailrc", "TailRC"),
     ("code", "VS Code"),
     ("devenv", "Visual Studio"),
     ("winword", "Word"),
@@ -23,8 +28,8 @@ const KNOWN: &[(&str, &str)] = &[
     ("pwsh", "PowerShell"),
     ("cmd", "Command Prompt"),
     ("mscorsvw", ".NET optimizer"),
-    ("armourycrate.service", "Armoury Crate service"),
-    ("armourycrate.usersessionhelper", "Armoury Crate helper"),
+    ("armourycrate.service", "Armoury Crate"),
+    ("armourycrate.usersessionhelper", "Armoury Crate"),
     ("lightingservice", "ASUS lighting service"),
     ("amdadlxserv", "AMD display service"),
     ("idman", "Internet Download Manager"),
@@ -34,6 +39,9 @@ pub fn friendly(name: &str) -> String {
     let low = name.to_lowercase();
     if let Some((_, nice)) = KNOWN.iter().find(|(k, _)| *k == low) {
         return nice.to_string();
+    }
+    if low.starts_with("powertoys.") {
+        return "PowerToys".to_string();
     }
     if name != low {
         return name.to_string(); // it already has capitals: Discord, Spotify

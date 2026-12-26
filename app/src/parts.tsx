@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { bridge, type DataPage, type MemoryPage, type View } from './bridge';
-import { size } from './words';
+import { shared, size } from './words';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -43,6 +43,24 @@ export function RamBar({ m, mark }: { m: MemoryPage; mark?: number }) {
   return (
     <div className="ram" role="img" aria-label={`${size(used)} of ${size(m.total)} in use`}>
       <i style={{ width: `${(used / m.total) * 100}%` }} />
+      {mark !== undefined && <span className="mark" style={{ left: `${(1 - mark / m.total) * 100}%` }} />}
+    </div>
+  );
+}
+
+/** A square in the shade its part of the bar has. */
+export const Shade = ({ s }: { s: number }) => <i className="shade" style={{ '--s': `${s}%` } as CSSProperties} />;
+
+/** What is in use, ordered by what comes back: Windows first, then shared, then each open app with the biggest beside the free space. */
+export function PartsBar({ m, gone, mark }: { m: MemoryPage; gone: string[]; mark?: number }) {
+  const part = (key: string, mb: number, s: number, at: number) => (
+    <i key={key} style={{ width: `${(mb / m.total) * 100}%`, order: at, borderRightWidth: mb < 300 ? 0 : undefined, '--s': `${s}%` } as CSSProperties} />
+  );
+  // The elements stay in one order and CSS sorts them: moving one would play its entrance again.
+  const apps = [...m.apps, ...gone.map(name => ({ name, ram: 0 }))].sort((a, b) => (a.name < b.name ? -1 : 1));
+  return (
+    <div className="ram split" role="img" aria-label={`${size(m.total - m.free)} of ${size(m.total)} in use, ${size(m.apps_total)} of it by open apps`}>
+      <div className="segs">{part('/windows', m.windows, 26, 0)}{part('/shared', shared(m), 52, 1)}{apps.map(a => part(a.name, a.ram, 100, 2 + a.ram))}</div>
       {mark !== undefined && <span className="mark" style={{ left: `${(1 - mark / m.total) * 100}%` }} />}
     </div>
   );

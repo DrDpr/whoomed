@@ -121,6 +121,14 @@ async fn icon(name: String) -> tauri::ipc::Response {
     tauri::ipc::Response::new(icon::of(&name).unwrap_or_default())
 }
 
+/// Opens the Windows page where an app can be kept from starting. Explorer opens it, so Windows asks for permission itself if it needs any.
+#[tauri::command]
+async fn open_startup(services: bool) -> Result<(), String> {
+    let windows = PathBuf::from(std::env::var_os("SystemRoot").ok_or("no Windows folder")?);
+    let page = if services { windows.join(r"System32\services.msc").into_os_string() } else { "ms-settings:startupapps".into() };
+    std::process::Command::new(windows.join("explorer.exe")).arg(page).spawn().map(drop).map_err(|e| e.to_string())
+}
+
 /// The page has drawn itself. Showing the window only now avoids a white flash.
 #[tauri::command]
 async fn ready(window: WebviewWindow, height: Option<f64>) -> Result<(), String> {
@@ -162,7 +170,7 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--tray"])))
-        .invoke_handler(tauri::generate_handler![view, history, set, start_with_windows, quiet, open_window, icon, ready, close, minimize])
+        .invoke_handler(tauri::generate_handler![view, history, set, start_with_windows, quiet, open_window, open_startup, icon, ready, close, minimize])
         .setup(move |app| {
             let h = app.handle().clone();
             let memory = whoomed_memory::Memory::new()?;
